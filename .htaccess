@@ -1,0 +1,13 @@
+Options -Indexes
+
+<IfModule mod_authz_core.c>
+    <FilesMatch "(^\.|\.(env|sql|log|bak|sh|pem|key)$)">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+<IfModule !mod_authz_core.c>
+    <FilesMatch "(^\.|\.(env|sql|log|bak|sh|pem|key)$)">
+        Order allow,deny
+        Deny from all
+    </FilesMatch>
+</IfModule>

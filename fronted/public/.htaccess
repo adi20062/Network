@@ -1,0 +1,60 @@
+Options -Indexes
+
+# Enable GZIP / Brotli compression where hosting supports it
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/plain text/html text/xml text/css application/xml application/xhtml+xml application/rss+xml application/javascript application/x-javascript application/json image/svg+xml
+</IfModule>
+
+# Browser caching for immutable Vite hashed assets and short TTL for metadata/HTML
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+
+  <FilesMatch "\.(js|css|png|jpg|jpeg|webp|svg|ico|woff2?)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+
+  <FilesMatch "^(index\.html)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+  </FilesMatch>
+
+  <FilesMatch "^(sitemap\.xml|robots\.txt|site\.webmanifest)$">
+    Header set Cache-Control "public, max-age=3600"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Canonical 301 trailing-slash removal (except root and directories)
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^(.+)/$ /$1 [R=301,L]
+
+  # Canonical 301 legacy alias consolidation
+  RewriteRule ^protocol-explorer/?$ /protocols [R=301,L]
+  RewriteRule ^protocol-simulators/?$ /simulators/protocols [R=301,L]
+  RewriteRule ^topology-simulator/?$ /simulators/topology [R=301,L]
+  RewriteRule ^api-explorer/?$ /technologies [R=301,L]
+
+  # Dynamic PHP sitemap.xml & robots.txt when deployed alongside api/
+  RewriteCond %{DOCUMENT_ROOT}/api/sitemap.php -f
+  RewriteRule ^sitemap\.xml$ /api/sitemap.php [L]
+
+  RewriteCond %{DOCUMENT_ROOT}/api/robots.php -f
+  RewriteRule ^robots\.txt$ /api/robots.php [L]
+
+  RewriteRule ^index\.html$ - [L]
+
+  # Serve existing static files and directories directly
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # Crawler-ready PHP HTML metadata & accurate HTTP 200/301/404 status rendering when api/seo-page.php is present
+  RewriteCond %{DOCUMENT_ROOT}/api/seo-page.php -f
+  RewriteRule ^ /api/seo-page.php [QSA,L]
+
+  # Pure static SPA fallback
+  RewriteRule . /index.html [L]
+</IfModule>

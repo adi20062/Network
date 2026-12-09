@@ -1,0 +1,34 @@
+User-agent: *
+Allow: /
+Allow: /assets/
+
+# Internal infrastructure & administrative consoles
+Disallow: /api/
+Disallow: /backend/
+Disallow: /database/
+Disallow: /control-center
+Disallow: /admin
+
+# Private user dashboards & utility workspaces
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /account
+Disallow: /settings
+Disallow: /security-settings
+Disallow: /sessions
+Disallow: /bookmarks
+Disallow: /exams
+Disallow: /api-playground
+
+# Authentication & verification endpoints
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /verify-email
+Disallow: /resend-verification
+Disallow: /2fa-verify
+Disallow: /account-recovery
+Disallow: /auth/
+
+Sitemap: http://localhost:5173/sitemap.xml

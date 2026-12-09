@@ -1,0 +1,170 @@
+import { createPacketSpec } from '../engine/packetFactory.js';
+
+const DEVICES = [
+  { id: 'browser', name: 'Browser', role: 'DNS Stub Client', ip: '192.168.1.40', type: 'client', x: 95, y: 185 },
+  { id: 'resolver', name: 'Recursive Resolver', role: 'ISP / 1.1.1.1 Cache', ip: '1.1.1.1', type: 'dns', x: 265, y: 185 },
+  { id: 'root', name: 'Root DNS (.)', role: 'Root Zone Hints', ip: '198.41.0.4', type: 'dns', x: 435, y: 75 },
+  { id: 'tld', name: '.com TLD DNS', role: 'Top-Level Domain', ip: '192.5.6.30', type: 'dns', x: 605, y: 185 },
+  { id: 'auth', name: 'Authoritative NS', role: 'example.com Zone', ip: '93.184.216.10', type: 'server', x: 435, y: 295 },
+];
+
+const CONNECTIONS = [
+  { id: 'b-res', from: 'browser', to: 'resolver', label: 'UDP 53' },
+  { id: 'res-root', from: 'resolver', to: 'root', label: 'Iterative' },
+  { id: 'res-tld', from: 'resolver', to: 'tld', label: 'Referral' },
+  { id: 'res-auth', from: 'resolver', to: 'auth', label: 'Zone Lookup' },
+];
+
+export const dnsResolutionFlow = {
+  id: 'dns-resolution',
+  flowNumber: 4,
+  name: 'DNS Name Resolution',
+  category: 'Naming & Control',
+  difficulty: 'Beginner',
+  summary: 'Recursive and iterative lookup across Root, TLD, and Authoritative nameservers with TTL caching.',
+  supportsInteractive: { srcIp: true, dstIp: true },
+  devices: DEVICES,
+  connections: CONNECTIONS,
+  defaultScenario: 'success',
+  scenarios: {
+    success: {
+      label: 'Full Iterative Resolution + A/AAAA Cache Hit',
+      outcome: 'success',
+      completionBanner: 'DOMAIN RESOLVED (93.184.216.34) & CACHED FOR TTL 300s',
+      steps: [
+        {
+          title: 'Browser sends recursive query for api.example.com',
+          activeEdge: 'b-res',
+          highlightDevices: ['browser', 'resolver'],
+          deviceStates: { browser: 'Awaiting IP', resolver: 'Cache Miss' },
+          explanation: 'Browser misses local/OS cache and asks Recursive Resolver for A & AAAA records.',
+          terminology: 'RD=1 requests recursive resolution.',
+          packet: createPacketSpec({
+            id: 'dns-1', protocol: 'DNS', type: 'QUERY', label: 'Query api.example.com A?',
+            from: 'browser', to: 'resolver', srcPort: '55120', dstPort: '53',
+            headers: { TxID: '0x1A2B', RD: 1, QTYPE: 'A / AAAA' },
+            payload: 'QNAME: api.example.com',
+          }),
+        },
+        {
+          title: 'Resolver queries Root DNS -> gets .com TLD referral',
+          activeEdge: 'res-root',
+          highlightDevices: ['resolver', 'root'],
+          deviceStates: { resolver: 'Querying Root', root: 'Referral .com' },
+          explanation: 'Root nameserver does not hold example.com IPs; it refers the resolver to .com TLD nameservers.',
+          terminology: 'Iterative query (RD=0).',
+          packet: createPacketSpec({
+            id: 'dns-2', protocol: 'DNS', type: 'REFERRAL', label: 'Root -> .com TLD NS',
+            from: 'root', to: 'resolver', srcPort: '53', dstPort: '41200',
+            headers: { AA: 0, Authority: 'a.gtld-servers.net' },
+            payload: 'Referral NS for .com TLD',
+          }),
+        },
+        {
+          title: 'Resolver queries .com TLD DNS -> referred to Authoritative NS',
+          activeEdge: 'res-tld',
+          highlightDevices: ['resolver', 'tld'],
+          deviceStates: { resolver: 'Querying TLD', tld: 'NS Referral' },
+          explanation: 'TLD nameserver points the resolver to the authoritative nameservers managing example.com.',
+          terminology: 'Glue A records prevent circular NS lookups.',
+          packet: createPacketSpec({
+            id: 'dns-3', protocol: 'DNS', type: 'REFERRAL', label: 'TLD -> ns1.example.com',
+            from: 'tld', to: 'resolver', srcPort: '53', dstPort: '41201',
+            headers: { Authority: 'ns1.example.com' },
+            payload: 'Glue IP: 93.184.216.10',
+          }),
+        },
+        {
+          title: 'Authoritative DNS returns A (93.184.216.34) & AAAA (TTL 300s)',
+          activeEdge: 'res-auth',
+          highlightDevices: ['auth', 'resolver'],
+          deviceStates: { resolver: 'Caching TTL=300', auth: 'AA=1 Answer' },
+          explanation: 'Authoritative server responds with AA=1 containing A/AAAA records and 300-second cache TTL.',
+          terminology: 'TTL defines how many seconds resolvers cache the record.',
+          packet: createPacketSpec({
+            id: 'dns-4', protocol: 'DNS', type: 'ANSWER', label: 'A=93.184.216.34 (TTL 300)',
+            from: 'auth', to: 'resolver', srcPort: '53', dstPort: '41202',
+            headers: { AA: 1, RCODE: 'NOERROR', TTL: 300 },
+            payload: 'A: 93.184.216.34 | AAAA: 2606:2800:220:1::248',
+          }),
+        },
+        {
+          title: 'Resolver returns resolved IP to Browser',
+          activeEdge: 'b-res',
+          highlightDevices: ['resolver', 'browser'],
+          deviceStates: { browser: 'Connected!', resolver: 'Cached 300s' },
+          explanation: 'Resolver caches entry for future clients and returns final IP address to Browser.',
+          terminology: 'RCODE=NOERROR completes name resolution.',
+          packet: createPacketSpec({
+            id: 'dns-5', protocol: 'DNS', type: 'RESPONSE', label: 'IP: 93.184.216.34',
+            from: 'resolver', to: 'browser', srcPort: '53', dstPort: '55120',
+            state: 'delivered',
+            headers: { RCODE: 'NOERROR', TTL: 300 },
+            payload: 'Browser ready to open TCP/QUIC socket to 93.184.216.34',
+          }),
+        },
+      ],
+    },
+    nxdomain: {
+      label: 'Failure: Non-Existent Domain (NXDOMAIN)',
+      outcome: 'failure',
+      completionBanner: 'DNS ERROR — RCODE 3 (NXDOMAIN)',
+      steps: [
+        {
+          title: 'Browser queries typo hostname doesnotexist.example.com',
+          activeEdge: 'b-res',
+          highlightDevices: ['browser', 'resolver'],
+          deviceStates: { browser: 'Waiting', resolver: 'Forwarding' },
+          explanation: 'User requests a nonexistent subdomain under example.com.',
+          terminology: 'QNAME lookup initiated.',
+          packet: createPacketSpec({
+            id: 'dns-nx1', protocol: 'DNS', type: 'QUERY', label: 'doesnotexist.example.com?',
+            from: 'browser', to: 'resolver', srcPort: '55122', dstPort: '53',
+            headers: { QNAME: 'doesnotexist.example.com', QTYPE: 'A' },
+            payload: 'DNS Lookup',
+          }),
+        },
+        {
+          title: 'Authoritative NS responds NXDOMAIN (RCODE=3)',
+          activeEdge: 'res-auth',
+          highlightDevices: ['auth', 'resolver'],
+          deviceStates: { auth: 'No Such Name', resolver: 'Neg Cache' },
+          explanation: 'Authoritative DNS confirms domain does not exist and sets RCODE=3 (NXDOMAIN).',
+          terminology: 'SOA negative TTL caches NXDOMAIN briefly.',
+          packet: createPacketSpec({
+            id: 'dns-nx2', protocol: 'DNS', type: 'NXDOMAIN', label: 'RCODE=3 NXDOMAIN',
+            from: 'auth', to: 'resolver', srcPort: '53', dstPort: '41205',
+            state: 'error',
+            headers: { RCODE: 'NXDOMAIN (3)', AA: 1 },
+            payload: 'Non-existent domain',
+          }),
+        },
+        {
+          title: 'Resolver notifies Browser -> DNS_PROBE_FINISHED_NXDOMAIN',
+          activeEdge: 'b-res',
+          highlightDevices: ['resolver', 'browser'],
+          deviceStates: { resolver: 'Idle', browser: 'Lookup Failed' },
+          explanation: 'Browser aborts navigation and reports domain name resolution failure.',
+          terminology: 'Application-level DNS failure.',
+          packet: createPacketSpec({
+            id: 'dns-nx3', protocol: 'DNS', type: 'ERROR', label: 'ERR_NAME_NOT_RESOLVED',
+            from: 'resolver', to: 'browser', srcPort: '53', dstPort: '55122',
+            state: 'error',
+            headers: { RCODE: 3 },
+            payload: 'NXDOMAIN propagated to browser',
+          }),
+        },
+      ],
+    },
+  },
+  challenge: {
+    question: 'Why does a recursive DNS resolver contact Root -> TLD -> Authoritative nameservers on a cold lookup?',
+    options: [
+      { id: 'hierarchy', label: 'DNS zone ownership is delegated hierarchically so no single server holds every domain.' },
+      { id: 'cipher', label: 'To exchange TLS 1.3 symmetric keys with each hop.' },
+      { id: 'arp', label: 'To resolve Layer 2 MAC addresses across the Internet.' },
+    ],
+    correctId: 'hierarchy',
+    explanation: 'DNS delegates authority down a tree (Root -> TLD -> Authoritative) for global scalability and independent zone control.',
+  },
+};

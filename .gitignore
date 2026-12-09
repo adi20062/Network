@@ -1,0 +1,81 @@
+# ============================================================================
+# NETPROTOCOL EXPLORER PRO — .gitignore (GitHub Push Protection)
+# ============================================================================
+
+# 1. Environment & Production Secrets (KEEP .example templates only)
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*.local
+
+backend/config/production.php
+backend/config/*.local.php
+deployment/backend/config/production.php
+deployment/config/production.php
+
+# Private Keys, Certificates & Credentials
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*credentials*.json
+*client_secret*.json
+
+# 2. Dependencies & Build / Dev Caches
+node_modules/
+**/node_modules/
+vendor/
+**/vendor/
+.vite/
+**/.vite/
+fronted/dist/
+fronted/dist-ssr/
+
+# Generated Deployment Bundle (rebuild via php backend/scripts/build_deployment_package.php)
+deployment/*
+!deployment/DEPLOYMENT_GUIDE.md
+
+# 3. Server Logs & Runtime Storage
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+backend/storage/logs/*
+!backend/storage/logs/.gitkeep
+backend/storage/cache/*
+!backend/storage/cache/.gitkeep
+
+# 4. User-Uploaded Runtime Files (KEEP security .htaccess)
+uploads/avatars/*
+!uploads/avatars/.htaccess
+!uploads/avatars/.gitkeep
+uploads/ai_attachments/*
+!uploads/ai_attachments/.htaccess
+!uploads/ai_attachments/.gitkeep
+
+# 5. Sensitive / Local Database Backups (KEEP clean schema & sanitized seed only)
+database/backups/*.sql
+!database/backups/production_seed_curriculum.sql
+*.sql.gz
+*.sql.zip
+*.dump
+*.bak
+*.sqlite
+
+# 6. OS, Editor & Temporary Files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.suo
+*.swp
+*.swo
+*.tmp
+*.temp

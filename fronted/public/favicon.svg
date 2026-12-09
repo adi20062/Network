@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="NETPROTOCOL EXPLORER Icon">
+  <defs>
+    <linearGradient id="npe-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1220" />
+      <stop offset="100%" stop-color="#111C33" />
+    </linearGradient>
+    <linearGradient id="npe-accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#06B6D4" />
+      <stop offset="55%" stop-color="#3B82F6" />
+      <stop offset="100%" stop-color="#10B981" />
+    </linearGradient>
+    <linearGradient id="npe-stroke" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#22D3EE" />
+      <stop offset="100%" stop-color="#3B82F6" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded dark obsidian tile for instant favicon recognition -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#npe-bg)" stroke="#1E293B" stroke-width="2" />
+
+  <!-- Outer hexagonal protocol shield -->
+  <polygon
+    points="32,9 51,19.5 51,42.5 32,55 13,42.5 13,19.5"
+    fill="#0F172A"
+    fill-opacity="0.92"
+    stroke="url(#npe-stroke)"
+    stroke-width="2.6"
+    stroke-linejoin="round"
+  />
+
+  <!-- Routing topology links inside shield -->
+  <line x1="22" y1="24" x2="42" y2="24" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round" />
+  <line x1="22" y1="24" x2="32" y2="41" stroke="url(#npe-accent)" stroke-width="2.4" stroke-linecap="round" />
+  <line x1="42" y1="24" x2="32" y2="41" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" />
+
+  <!-- Explorer packet nodes -->
+  <circle cx="22" cy="24" r="4.2" fill="#06B6D4" stroke="#0B1220" stroke-width="1.5" />
+  <circle cx="42" cy="24" r="4.2" fill="#3B82F6" stroke="#0B1220" stroke-width="1.5" />
+  <circle cx="32" cy="41" r="4.6" fill="#10B981" stroke="#0B1220" stroke-width="1.5" />
+
+  <!-- Central packet pulse highlight -->
+  <circle cx="32" cy="30" r="2.2" fill="#F8FAFC" />
+</svg>
